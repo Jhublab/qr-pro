@@ -1,13 +1,9 @@
 {
   "name": "qr-pro",
   "version": "1.0.0",
-  "description": "QR Code Generator PRO — Cloudflare Pages + Workers",
   "private": true,
   "scripts": {
-    "dev": "wrangler pages dev public --compatibility-date=2024-01-01",
-    "deploy": "wrangler pages deploy public",
-    "worker:dev": "wrangler dev src/worker.js",
-    "worker:deploy": "wrangler deploy src/worker.js"
+    "dev": "wrangler pages dev public"
   },
   "devDependencies": {
     "wrangler": "^3.40.0"
