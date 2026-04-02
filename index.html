@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Pro — Instant QR Code Generator</title>
+  <meta name="description" content="Generate beautiful, customizable QR codes with gradient colors, logo upload, and instant download. Free, fast, and privacy-first." />
+  <meta property="og:title" content="QR Pro — Instant QR Code Generator" />
+  <meta property="og:description" content="Create stunning QR codes with custom colors, styles, and logos. Download as PNG or SVG." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://qrpro.pages.dev" />
+  <meta property="og:image" content="https://qrpro.pages.dev/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://qrpro.pages.dev" />
+
+  <!-- Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <!-- QR lib (lightweight, ~15kb) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: #2a2a3a;
+      --accent: #7c6cfc;
+      --accent2: #fc6c8f;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --radius: 14px;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,108,252,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,108,252,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow orb */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(124,108,252,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .lang-toggle {
+      display: flex;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .lang-btn {
+      padding: 6px 14px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 64px 0 48px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 480px;
+      margin: 0 auto;
+      font-family: var(--mono);
+      line-height: 1.7;
+    }
+
+    /* MAIN LAYOUT */
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      padding-bottom: 80px;
+    }
+
+    @media (max-width: 768px) {
+      .app-grid { grid-template-columns: 1fr; }
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+      font-family: var(--mono);
+    }
+
+    /* INPUTS */
+    .field { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: var(--mono);
+    }
+
+    input[type="text"],
+    input[type="url"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder,
+    input[type="url"]::placeholder { color: var(--muted); }
+
+    /* Style selector */
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .style-opt {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .style-opt:hover { border-color: var(--accent); color: var(--text); }
+    .style-opt.active { border-color: var(--accent); background: rgba(124,108,252,0.12); color: var(--accent); }
+
+    .style-opt .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+
+    /* Color pickers */
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    input[type="color"] {
+      width: 28px; height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 0;
+    }
+
+    .color-label { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+    /* Logo upload */
+    .upload-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .upload-zone:hover { border-color: var(--accent); color: var(--accent); }
+    .upload-zone.has-logo { border-color: #22c55e; color: #22c55e; }
+
+    /* PREVIEW CARD */
+    .preview-card {
+      position: sticky;
+      top: 20px;
+    }
+
+    .qr-canvas-wrap {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    #qr-canvas { display: block; }
+
+    .qr-placeholder {
+      color: #ccc;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    /* Short link input */
+    .short-link-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .short-link-row input {
+      flex: 1;
+      font-size: 0.8rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-outline {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      flex: 1;
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .dl-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Turnstile */
+    .turnstile-wrap {
+      margin: 16px 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Stats badge */
+    .stats-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .stats-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      z-index: 999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: #22c55e; color: #22c55e; }
+    .toast.error { border-color: #ef4444; color: #ef4444; }
+
+    /* Error message */
+    .error-msg {
+      color: #ef4444;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .error-msg.show { display: block; }
+
+    /* Section divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">▦</div>
+      QR<span>Pro</span>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="lt">LT</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 data-i18n="hero_title">Generate <em>beautiful</em><br/>QR codes instantly</h1>
+    <p data-i18n="hero_sub">Custom colors, styles, and logos. Download as PNG or SVG. Free, fast, no signup.</p>
+  </section>
+
+  <div class="app-grid">
+    <!-- LEFT: Controls -->
+    <div>
+      <div class="card">
+        <div class="card-title" data-i18n="section_content">01 — Content</div>
+
+        <div class="field">
+          <label data-i18n="url_label">URL or text</label>
+          <input type="url" id="qr-input" placeholder="https://example.com" autocomplete="off" />
+          <div class="error-msg" id="input-error"></div>
+        </div>
+
+        <div class="field">
+          <label data-i18n="style_label">QR style</label>
+          <div class="style-grid">
+            <div class="style-opt active" data-style="square">
+              <span class="icon">▦</span>
+              <span data-i18n="style_square">Square</span>
+            </div>
+            <div class="style-opt" data-style="rounded">
+              <span class="icon">⬛</span>
+              <span data-i18n="style_rounded">Rounded</span>
+            </div>
+            <div class="style-opt" data-style="dots">
+              <span class="icon">⠿</span>
+              <span data-i18n="style_dots">Dots</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" data-i18n="section_design">02 — Design</div>
+
+        <div class="field">
+          <label data-i18n="color_label">Gradient colors</label>
+          <div class="color-row">
+            <div class="color-field">
+              <input type="color" id="color1" value="#7c6cfc" />
+              <span class="color-label" data-i18n="color_from">From</span>
+            </div>
+            <div class="color-field">
+              <input type="color" id="color2" value="#fc6c8f" />
+              <span class="color-label" data-i18n="color_to">To</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label data-i18n="bg_color">Background color</label>
+          <div class="color-field" style="max-width:160px">
+            <input type="color" id="bg-color" value="#ffffff" />
+            <span class="color-label" data-i18n="background">Background</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label data-i18n="logo_label">Logo (optional)</label>
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="logo-file" accept="image/*" style="display:none" />
+            <div id="upload-text">↑ <span data-i18n="upload_prompt">Click to upload logo</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" data-i18n="section_link">03 — Short Link & Tracking</div>
+        <p style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);margin-bottom:14px" data-i18n="short_link_desc">
+          Generate a tracked short link for your QR code (counts clicks).
+        </p>
+
+        <div class="turnstile-wrap">
+          <div class="cf-turnstile"
+            data-sitekey="YOUR_TURNSTILE_SITE_KEY"
+            data-theme="dark"
+            data-callback="onTurnstileSuccess">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="create-link-btn" style="width:100%" disabled>
+          <span data-i18n="create_short_link">⚡ Create Short Link</span>
+        </button>
+
+        <div id="short-link-result" style="display:none;margin-top:16px">
+          <div class="short-link-row">
+            <input type="text" id="short-link-display" readonly />
+            <button class="btn btn-outline" id="copy-link-btn" data-i18n="copy">Copy</button>
+          </div>
+          <div class="stats-badge">
+            <div class="stats-dot"></div>
+            <span data-i18n="tracking_active">Tracking active — clicks logged</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Preview -->
+    <div class="preview-card">
+      <div class="card">
+        <div class="card-title" data-i18n="section_preview">Preview</div>
+
+        <div class="qr-canvas-wrap" id="qr-wrap">
+          <div class="qr-placeholder" id="qr-placeholder">
+            <div style="font-size:2rem;margin-bottom:8px">▦</div>
+            <span data-i18n="preview_placeholder">Enter a URL to generate</span>
+          </div>
+          <canvas id="qr-canvas" style="display:none"></canvas>
+        </div>
+
+        <div class="dl-row">
+          <button class="btn btn-outline" id="dl-png" disabled data-i18n="download_png">↓ PNG</button>
+          <button class="btn btn-outline" id="dl-svg" disabled data-i18n="download_svg">↓ SVG</button>
+        </div>
+
+        <hr class="divider" />
+
+        <button class="btn btn-primary" id="generate-btn" style="width:100%" data-i18n="generate_qr">
+          Generate QR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span data-i18n="footer">QRPro — Fast, private QR generation. No data stored.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="../src/main.js"></script>
+</body>
+</html>

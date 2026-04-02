@@ -1,0 +1,19 @@
+name = "qr-pro"
+main = "src/worker.js"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "public"
+
+# KV namespace — replace id after running: wrangler kv:namespace create QR_KV
+[[kv_namespaces]]
+binding = "QR_KV"
+id = "16a1aa3662c941b79ae5f96879b48003"
+
+# For local dev:
+# preview_id = "REPLACE_WITH_YOUR_KV_PREVIEW_ID"
+
+[vars]
+# Non-secret vars here (Turnstile site key is public, used in HTML)
+# TURNSTILE_SITE_KEY = "0x..." # put directly in index.html
+
+# Secrets (set via CLI, never commit):
+# wrangler secret put TURNSTILE_SECRET
